@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Резерв ID — Прототип</title>
+  <style>
+    :root {
+      --bg-outer: #090a0c;
+      --phone-frame: #18191d;
+      --phone-bezel: #050506;
+      --screen-bg: #e7e5d2;
+      --card-bg: #e3e0c9;
+      --card-border: rgba(31, 35, 29, 0.14);
+      --ticker-bg: #c9c7b1;
+      --ticker-border: rgba(23, 25, 21, 0.24);
+      --ink: #171915;
+      --ink-muted: #4b4e44;
+      --accent-orange: #eb8c1f;
+      --accent-orange-hover: #d97d14;
+      --dock-bg: rgba(246, 245, 236, 0.92);
+      --dock-border: rgba(23, 25, 21, 0.1);
+      --qr-surface: #f4f3ec;
+      --qr-note-bg: #dfe1cb;
+      --shadow-phone: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-card: 0 10px 28px rgba(20, 22, 18, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(56, 62, 52, 0.22), transparent 55%),
+        var(--bg-outer);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 12px;
+    }
+
+    .phone-shell {
+      position: relative;
+      width: 100%;
+      max-width: 412px;
+      height: min(860px, 94dvh);
+      min-height: 680px;
+      background: var(--phone-frame);
+      border-radius: 52px;
+      padding: 11px;
+      box-shadow: var(--shadow-phone);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .phone-screen {
+      position: relative;
+      flex: 1;
+      background:
+        linear-gradient(180deg, #ecead6 0%, var(--screen-bg) 42%, #e2dfc9 100%);
+      border-radius: 42px;
+      border: 2px solid var(--phone-bezel);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Верхняя рамка с Dynamic Island (без времени, сети и батареи) */
+    .top-notch-zone {
+      position: relative;
+      height: 54px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 8px;
+    }
+
+    .dynamic-island {
+      width: 122px;
+      height: 34px;
+      background: #050506;
+      border-radius: 999px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 11px;
+    }
+
+    .island-lens {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #284266 0%, #0b111a 65%, #030406 100%);
+      box-shadow: inset 0 0 2px rgba(130, 185, 255, 0.35);
+    }
+
+    /* Шапка экрана */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 4px 16px 10px;
+      min-height: 46px;
+      flex-shrink: 0;
+    }
+
+    .notify-btn {
+      appearance: none;
+      border: 1px solid rgba(23, 25, 21, 0.09);
+      background: rgba(246, 245, 238, 0.86);
+      color: var(--ink);
+      border-radius: 999px;
+      height: 36px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .notify-btn:active {
+      transform: scale(0.97);
+    }
+
+    .notify-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+    }
+
+    /* Контент вкладок */
+    .viewport {
+      position: relative;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 2px 16px 96px;
+      scrollbar-width: none;
+    }
+
+    .viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: panelFade 0.2s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 3D-карта */
+    .card-stage {
+      perspective: 1400px;
+      width: 100%;
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.22, 0.82, 0.28, 1);
+      cursor: pointer;
+    }
+
+    .card-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      width: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 26px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-front {
+      padding: 20px 18px 20px;
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .shield-badge {
+      width: 34px;
+      height: 38px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .identity-grid {
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    .photo-box {
+      position: relative;
+      width: 126px;
+      height: 158px;
+      border-radius: 14px;
+      background: #cfcbb4;
+      border: 1px solid rgba(23, 25, 21, 0.14);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
+    .photo-box img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .photo-box.has-photo img {
+      display: block;
+    }
+
+    .photo-box.has-photo .photo-placeholder {
+      display: none;
+    }
+
+    .birth-block {
+      padding-top: 8px;
+    }
+
+    .birth-label {
+      font-size: 14.5px;
+      line-height: 1.25;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .birth-value {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Бесшовная контрастная бегущая строка */
+    .ticker-wrap {
+      position: relative;
+      width: 100%;
+      background: var(--ticker-bg);
+      border: 1px solid var(--ticker-border);
+      border-radius: 11px;
+      padding: 7px 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 16s linear infinite;
+      will-change: transform;
+    }
+
+    .ticker-group {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ticker-text {
+      font-size: 11.2px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #121410;
+      font-variant-numeric: tabular-nums;
+      padding-right: 18px;
+    }
+
+    .ticker-dot {
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #121410;
+      margin-right: 18px;
+      flex-shrink: 0;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track {
+        animation: none;
+      }
+    }
+
+    /* Статус и ФИО */
+    .card-bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-text {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .fio-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .plus-btn {
+      appearance: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent-orange);
+      color: #141512;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(235, 140, 31, 0.34);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .plus-btn:hover {
+      background: var(--accent-orange-hover);
+    }
+
+    .plus-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Обратная сторона с QR-кодом */
+    .card-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      padding: 16px;
+      background: var(--qr-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .qr-expiry {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+      text-align: center;
+      margin: 4px 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qr-canvas-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    #qrCanvas {
+      width: min(260px, 100%);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .qr-info-box {
+      width: 100%;
+      background: var(--qr-note-bg);
+      border: 1px solid rgba(23, 25, 21, 0.12);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .qr-info-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1.5px solid var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .qr-info-text {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    /* Второстепенные вкладки */
+    .section-card {
+      background: rgba(246, 245, 238, 0.85);
+      border: 1px solid rgba(23, 25, 21, 0.1);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 600;
+    }
+
+    .section-copy {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    /* Нижний док */
+    .bottom-dock {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      height: 70px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--dock-border);
+      border-radius: 999px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      padding: 4px 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      height: 58px;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--ink);
+      background: rgba(23, 25, 21, 0.06);
+      font-weight: 600;
+    }
+
+    .nav-icon-solid { display: none; }
+    .nav-icon-outline { display: block; }
+    .nav-btn.active .nav-icon-solid { display: block; }
+    .nav-btn.active .nav-icon-outline { display: none; }
+
+    /* Шторки (уведомления и редактор) */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 10, 12, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 40;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 84%;
+      background: #f5f4eb;
+      border-radius: 28px 28px 0 0;
+      padding: 14px 18px 26px;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 0.82, 0.28, 1);
+      z-index: 50;
+      overflow-y: auto;
+      box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.2);
+    }
+
+    .sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(23, 25, 21, 0.2);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-title {
+      margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .field-group {
+      margin-bottom: 10px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .field-group input {
+      width: 100%;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(23, 25, 21, 0.18);
+      background: #ffffff;
+      padding: 0 12px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .sheet-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary, .btn-secondary {
+      appearance: none;
+      border: none;
+      border-radius: 13px;
+      height: 42px;
+      padding: 0 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #ffffff;
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: rgba(23, 25, 21, 0.09);
+      color: var(--ink);
+    }
+
+    .notif-item {
+      background: #ffffff;
+      border: 1px solid rgba(23, 25, 21, 0.1);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <main class="phone-shell" aria-label="Макет смартфона">
+    <div class="phone-screen">
+      <div class="top-notch-zone" aria-hidden="true">
+        <div class="dynamic-island">
+          <span class="island-lens"></span>
+        </div>
+      </div>
+
+      <header class="app-header">
+        <button type="button" class="notify-btn" id="openNotifBtn">
+          <span class="notify-dot" aria-hidden="true"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.75a6.25 6.25 0 0 0-6.25 6.25v3.18l-1.56 2.6a1 1 0 0 0 .86 1.52h13.9a1 1 0 0 0 .86-1.52l-1.56-2.6V9A6.25 6.25 0 0 0 12 2.75Zm0 18.5a2.75 2.75 0 0 0 2.6-1.85H9.4A2.75 2.75 0 0 0 12 21.25Z"/>
+          </svg>
+          <span>Сповіщення</span>
+        </button>
+      </header>
+
+      <div class="viewport">
+        <section class="tab-panel active" id="panel-id" aria-label="Резерв ID">
+          <div class="card-stage">
+            <div class="card-flipper" id="cardFlipper" role="button" tabindex="0" aria-label="Перевернути картку для перегляду QR-коду">
+              <div class="card-face card-front">
+                <div class="card-top-row">
+                  <h1 class="card-title">Резерв ID</h1>
+                  <div class="shield-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 28" width="24" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 3h16v10c0 6.5-8 11.5-8 11.5S4 19.5 4 13V3z" />
+                      <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="identity-grid">
+                  <div class="photo-box" id="photoBox">
+                    <img id="photoPreview" alt="Фото профілю" />
+                    <div class="photo-placeholder">Фото<br />профілю</div>
+                  </div>
+                  <div class="birth-block">
+                    <div class="birth-label">Дата<br />народження:</div>
+                    <div class="birth-value" id="cardBirth">30.12.2005</div>
+                  </div>
+                </div>
+
+                <div class="ticker-wrap" aria-label="Статус оновлення документа">
+                  <div class="ticker-track">
+                    <div class="ticker-group">
+                      <span class="ticker-dot"></span>
+                      <span class="ticker-text" id="tickerTextA">Документ оновлено о 18:19 | 11.05.2026</span>
+                      <span class="ticker-dot"></span>
+                      <span class="ticker-text" id="tickerTextA2">Документ оновлено о 18:19 | 11.05.2026</span>
+                    </div>
+                    <div class="ticker-group" aria-hidden="true">
+                      <span class="ticker-dot"></span>
+                      <span class="ticker-text" id="tickerTextB">Документ оновлено о 18:19 | 11.05.2026</span>
+                      <span class="ticker-dot"></span>
+                      <span class="ticker-text" id="tickerTextB2">Документ оновлено о 18:19 | 11.05.2026</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-bottom-row">
+                  <div>
+                    <div class="status-text" id="cardStatus">Призовник</div>
+                    <div class="fio-lines">
+                      <span id="fioSurname">КОВАЛЕНКО</span>
+                      <span id="fioName">ОЛЕГ</span>
+                      <span id="fioPatronymic">СЕРГІЙОВИЧ</span>
+                    </div>
+                  </div>
+
+                  <button type="button" class="plus-btn" id="openEditorBtn" aria-label="Редагувати дані та фото">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-face card-back">
+                <div class="qr-expiry" id="qrExpiryText">QR-код дійсний до 11 травня 2027</div>
+                <div class="qr-canvas-wrap">
+                  <canvas id="qrCanvas" width="320" height="320" aria-label="QR-код прототипу"></canvas>
+                </div>
+                <div class="qr-info-box">
+                  <span class="qr-info-badge" aria-hidden="true">i</span>
+                  <div class="qr-info-text">
+                    Використовуйте QR-код лише за потреби та відповідально ставтеся до його поширення.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-services" aria-label="Сервіси">
+          <div class="section-card">
+            <h2 class="section-title">Сервіси</h2>
+            <p class="section-copy">Локальні інструменти прототипу: перевірка актуальності запису та швидкий перехід до редагування даних.</p>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-vacancies" aria-label="Вакансії">
+          <div class="section-card">
+            <h2 class="section-title">Вакансії</h2>
+            <p class="section-copy">Демонстраційний розділ із картками пропозицій для перевірки навігації нижнього меню.</p>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-menu" aria-label="Меню">
+          <div class="section-card">
+            <h2 class="section-title">Меню</h2>
+            <p class="section-copy">Налаштування прототипу зберігаються локально в браузері (<code>localStorage</code>).</p>
+            <div class="sheet-actions">
+              <button type="button" class="btn-primary" id="menuEditBtn">Редагувати картку</button>
+              <button type="button" class="btn-secondary" id="menuResetBtn">Скинути</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <nav class="bottom-dock" aria-label="Нижня навігація">
+        <button type="button" class="nav-btn active" data-tab="id">
+          <svg class="nav-icon-solid" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" />
+            <rect x="7" y="14.5" width="10" height="2.2" rx="1" fill="#f6f5ec" />
+            <rect x="7" y="18" width="10" height="2.2" rx="1" fill="#f6f5ec" />
+          </svg>
+          <svg class="nav-icon-outline" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" />
+            <line x1="7.5" y1="15" x2="16.5" y2="15" />
+            <line x1="7.5" y1="18.2" x2="16.5" y2="18.2" />
+          </svg>
+          <span>Резерв ID</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="services">
+          <svg class="nav-icon-solid" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.4" />
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" />
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" />
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" />
+          </svg>
+          <svg class="nav-icon-outline" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.4" />
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" />
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" />
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" />
+          </svg>
+          <span>Сервіси</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="vacancies">
+          <svg class="nav-icon-solid" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="5" y="3.5" width="14" height="17" rx="2" />
+            <polygon points="12,8.3 15.6,12 12,15.7 8.4,12" fill="currentColor" stroke="none" />
+          </svg>
+          <svg class="nav-icon-outline" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="5" y="3.5" width="14" height="17" rx="2" />
+            <polygon points="12,8.5 15.3,12 12,15.5 8.7,12" fill="currentColor" stroke="none" />
+          </svg>
+          <span>Вакансії</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="menu">
+          <svg class="nav-icon-solid" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+          <svg class="nav-icon-outline" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+          <span>Меню</span>
+        </button>
+      </nav>
+
+      <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+      <aside class="sheet" id="notifSheet" aria-label="Сповіщення">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Сповіщення</h2>
+        <div class="notif-item">Документ оновлено о 18:19 | 11.05.2026. Дані синхронізовано локально.</div>
+        <div class="notif-item">Натисніть на картку, щоб відкрити QR-код та перевірити строк дії.</div>
+        <div class="sheet-actions">
+          <button type="button" class="btn-primary" id="closeNotifBtn">Закрити</button>
+        </div>
+      </aside>
+
+      <aside class="sheet" id="editorSheet" aria-label="Редагування картки">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Редагування даних</h2>
+        <div class="field-group">
+          <label for="inputSurname">Прізвище</label>
+          <input id="inputSurname" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputName">Ім'я</label>
+          <input id="inputName" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputPatronymic">По батькові</label>
+          <input id="inputPatronymic" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputBirth">Дата народження</label>
+          <input id="inputBirth" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputStatus">Статус</label>
+          <input id="inputStatus" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputTicker">Текст рядка оновлення</label>
+          <input id="inputTicker" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputExpiry">Строк дії QR-коду</label>
+          <input id="inputExpiry" type="text" />
+        </div>
+        <div class="field-group">
+          <label for="inputPhoto">Фото профілю</label>
+          <input id="inputPhoto" type="file" accept="image/*" />
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn-primary" id="saveEditorBtn">Зберегти</button>
+          <button type="button" class="btn-secondary" id="resetEditorBtn">Скинути</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'rezerv_id_prototype_v1';
+
+    const DEFAULT_CONFIG = {
+      surname: 'КОВАЛЕНКО',
+      name: 'ОЛЕГ',
+      patronymic: 'СЕРГІЙОВИЧ',
+      birth: '30.12.2005',
+      status: 'Призовник',
+      ticker: 'Документ оновлено о 18:19 | 11.05.2026',
+      expiry: 'QR-код дійсний до 11 травня 2027',
+      photo: ''
+    };
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_CONFIG };
+        const parsed = JSON.parse(raw);
+        const migrated = { ...DEFAULT_CONFIG, ...parsed };
+        if (
+          migrated.status === 'Активний профіль' ||
+          migrated.status === 'Статус: Призовник'
+        ) {
+          migrated.status = 'Призовник';
+        }
+        return migrated;
+      } catch {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    let state = loadConfig();
+
+    const els = {
+      cardFlipper: document.getElementById('cardFlipper'),
+      fioSurname: document.getElementById('fioSurname'),
+      fioName: document.getElementById('fioName'),
+      fioPatronymic: document.getElementById('fioPatronymic'),
+      cardBirth: document.getElementById('cardBirth'),
+      cardStatus: document.getElementById('cardStatus'),
+      tickerEls: [
+        document.getElementById('tickerTextA'),
+        document.getElementById('tickerTextA2'),
+        document.getElementById('tickerTextB'),
+        document.getElementById('tickerTextB2')
+      ],
+      qrExpiryText: document.getElementById('qrExpiryText'),
+      photoBox: document.getElementById('photoBox'),
+      photoPreview: document.getElementById('photoPreview'),
+      qrCanvas: document.getElementById('qrCanvas'),
+      backdrop: document.getElementById('sheetBackdrop'),
+      notifSheet: document.getElementById('notifSheet'),
+      editorSheet: document.getElementById('editorSheet'),
+      inputs: {
+        surname: document.getElementById('inputSurname'),
+        name: document.getElementById('inputName'),
+        patronymic: document.getElementById('inputPatronymic'),
+        birth: document.getElementById('inputBirth'),
+        status: document.getElementById('inputStatus'),
+        ticker: document.getElementById('inputTicker'),
+        expiry: document.getElementById('inputExpiry'),
+        photo: document.getElementById('inputPhoto')
+      }
+    };
+
+    function drawQrMatrix(seedText) {
+      const canvas = els.qrCanvas;
+      const ctx = canvas.getContext('2d');
+      const size = 41;
+      const pad = 16;
+      const cell = (canvas.width - pad * 2) / size;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) ||
+        (r < 7 && c >= size - 7) ||
+        (r >= size - 7 && c < 7);
+
+      const drawFinder = (topR, leftC) => {
+        ctx.fillStyle = '#141512';
+        ctx.fillRect(pad + leftC * cell, pad + topR * cell, 7 * cell, 7 * cell);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pad + (leftC + 1) * cell, pad + (topR + 1) * cell, 5 * cell, 5 * cell);
+        ctx.fillStyle = '#141512';
+        ctx.fillRect(pad + (leftC + 2) * cell, pad + (topR + 2) * cell, 3 * cell, 3 * cell);
+      };
+
+      ctx.fillStyle = '#141512';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (isFinder(r, c)) continue;
+          if (r === 6 || c === 6) {
+            if ((r + c) % 2 === 0) {
+              ctx.fillRect(pad + c * cell, pad + r * cell, cell + 0.3, cell + 0.3);
+            }
+            continue;
+          }
+          hash ^= (r * 73856093) ^ (c * 19349663);
+          hash = Math.imul(hash, 1597334677);
+          if (((hash >>> 24) & 1) === 1) {
+            ctx.fillRect(pad + c * cell, pad + r * cell, cell + 0.3, cell + 0.3);
+          }
+        }
+      }
+
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+    }
+
+    function render() {
+      els.fioSurname.textContent = state.surname;
+      els.fioName.textContent = state.name;
+      els.fioPatronymic.textContent = state.patronymic;
+      els.cardBirth.textContent = state.birth;
+      els.cardStatus.textContent = state.status;
+      els.qrExpiryText.textContent = state.expiry;
+
+      els.tickerEls.forEach((el) => {
+        if (el) el.textContent = state.ticker;
+      });
+
+      if (state.photo) {
+        els.photoPreview.src = state.photo;
+        els.photoBox.classList.add('has-photo');
+      } else {
+        els.photoPreview.removeAttribute('src');
+        els.photoBox.classList.remove('has-photo');
+      }
+
+      drawQrMatrix(
+        `${state.surname}|${state.name}|${state.patronymic}|${state.birth}|${state.status}|${state.expiry}`
+      );
+    }
+
+    function closeSheets() {
+      els.notifSheet.classList.remove('open');
+      els.editorSheet.classList.remove('open');
+      els.backdrop.classList.remove('open');
+    }
+
+    function openSheet(sheet) {
+      closeSheets();
+      sheet.classList.add('open');
+      els.backdrop.classList.add('open');
+    }
+
+    function openEditor() {
+      els.inputs.surname.value = state.surname;
+      els.inputs.name.value = state.name;
+      els.inputs.patronymic.value = state.patronymic;
+      els.inputs.birth.value = state.birth;
+      els.inputs.status.value = state.status;
+      els.inputs.ticker.value = state.ticker;
+      els.inputs.expiry.value = state.expiry;
+      els.inputs.photo.value = '';
+      openSheet(els.editorSheet);
+    }
+
+    els.cardFlipper.addEventListener('click', (e) => {
+      if (e.target.closest('#openEditorBtn')) return;
+      els.cardFlipper.classList.toggle('is-flipped');
+    });
+
+    els.cardFlipper.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        els.cardFlipper.classList.toggle('is-flipped');
+      }
+    });
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tab}`));
+      });
+    });
+
+    document.getElementById('openNotifBtn').addEventListener('click', () => openSheet(els.notifSheet));
+    document.getElementById('closeNotifBtn').addEventListener('click', closeSheets);
+    document.getElementById('openEditorBtn').addEventListener('click', openEditor);
+    document.getElementById('menuEditBtn').addEventListener('click', openEditor);
+    els.backdrop.addEventListener('click', closeSheets);
+
+    document.getElementById('saveEditorBtn').addEventListener('click', () => {
+      state = {
+        ...state,
+        surname: els.inputs.surname.value.trim() || DEFAULT_CONFIG.surname,
+        name: els.inputs.name.value.trim() || DEFAULT_CONFIG.name,
+        patronymic: els.inputs.patronymic.value.trim() || DEFAULT_CONFIG.patronymic,
+        birth: els.inputs.birth.value.trim() || DEFAULT_CONFIG.birth,
+        status: els.inputs.status.value.trim() || DEFAULT_CONFIG.status,
+        ticker: els.inputs.ticker.value.trim() || DEFAULT_CONFIG.ticker,
+        expiry: els.inputs.expiry.value.trim() || DEFAULT_CONFIG.expiry
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      closeSheets();
+    });
+
+    const resetAll = () => {
+      state = { ...DEFAULT_CONFIG };
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+      closeSheets();
+    };
+
+    document.getElementById('resetEditorBtn').addEventListener('click', resetAll);
+    document.getElementById('menuResetBtn').addEventListener('click', resetAll);
+
+    els.inputs.photo.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.photo = String(reader.result || '');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    render();
+  </script>
+</body>
+</html>
